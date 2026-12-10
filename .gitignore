@@ -1,0 +1,21 @@
+# Dependencies & build artifacts
+node_modules/
+client/node_modules/
+server/node_modules/
+client/dist/
+dist/
+
+# Environment & secrets
+.env
+.env.local
+client/.env
+client/.env.local
+server/.env
+serviceAccountKey.json
+*.pem
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

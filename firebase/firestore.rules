@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+
+      // Hidden verification clues & challenge answers: readable ONLY by the item finder or Admin SDK
+      match /private/{docId} {
+        allow read: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+        allow write: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
+      }
+    }
+
+    match /matches/{matchId} {
+      allow read: if isSignedIn() && (
+        resource.data.lostReporterId == request.auth.uid ||
+        resource.data.foundReporterId == request.auth.uid
+      );
+      allow write: if false; // Managed exclusively by Cloud Run Admin SDK
+    }
+
+    match /claims/{claimId} {
+      allow read: if isSignedIn() && (
+        resource.data.claimantId == request.auth.uid ||
+        resource.data.finderId == request.auth.uid
+      );
+      allow write: if false; // Managed exclusively by Cloud Run Admin SDK
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create, delete: if false;
+    }
+  }
+}
